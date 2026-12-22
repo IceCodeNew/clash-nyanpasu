@@ -13,7 +13,11 @@ import { PageTitle } from '@/components/page-title'
 import { m } from '@/paraglide/messages'
 import { reportSettingFailure } from '@/utils/setting-failure'
 import { useLockFn } from '@nyanpasu/hooks'
-import { PlatformDesktop, PlatformLinux } from '@nyanpasu/platform/react'
+import {
+  Platform,
+  PlatformDesktop,
+  PlatformLinux,
+} from '@nyanpasu/platform/react'
 import {
   useNetworkAutomation,
   useSetting,
@@ -204,17 +208,21 @@ function RouteComponent() {
 
         <ProxyRouting />
 
-        <RequireCapability command="patch_system_settings">
-          <ProxyGuardEntry />
-        </RequireCapability>
+        <Platform when={['desktop', 'browser']}>
+          <RequireCapability command="patch_system_settings">
+            <ProxyGuardEntry />
+          </RequireCapability>
+        </Platform>
 
         <PlatformDesktop>
           <NetworkRulesEntry />
         </PlatformDesktop>
 
-        <RequireCapability command="get_sysproxy">
-          <CurrentProxy />
-        </RequireCapability>
+        <Platform when={['desktop', 'browser']}>
+          <RequireCapability command="get_sysproxy">
+            <CurrentProxy />
+          </RequireCapability>
+        </Platform>
       </div>
     </>
   )

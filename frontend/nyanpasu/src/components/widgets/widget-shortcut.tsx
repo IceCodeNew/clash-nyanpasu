@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@nyanpasu/ui/dropdown-menu'
 import { LauncherMenuChipButton } from '@nyanpasu/ui/launcher-menu'
+import { useSystemProxyVisible } from '@/hooks/use-proxy-settings'
 import { m } from '@/paraglide/messages'
 import { PlatformLinux, useMatchesPlatform } from '@nyanpasu/platform/react'
 import {
@@ -45,6 +46,7 @@ function ProxyShortcutsTiles({ preview }: { preview: boolean }) {
   const interactive = useWidgetInteractive()
   const { definition } = useWidgetContext()
   const elastic = config.layout === 'flex'
+  const showSystem = useSystemProxyVisible()
   const buttons = [
     ...(config.order === 'system-first'
       ? (['system', 'tun'] as const)
@@ -68,6 +70,7 @@ function ProxyShortcutsTiles({ preview }: { preview: boolean }) {
       >
         {buttons
           .filter((button) => config.buttons.includes(button))
+          .filter((button) => button !== 'system' || showSystem)
           .map((button) => {
             const content = preview ? (
               <ProxyStatusPreviewTile kind={button} elastic={elastic} />
@@ -109,18 +112,31 @@ function ProxyShortcutsConfigForm() {
     surface: 'desktop',
     clientOs: 'linux',
   })
+  const showSystem = useSystemProxyVisible()
   const { config, disabled, updateConfig } = useWidgetConfigActions(
     WidgetId.ProxyShortcuts,
   )
 
-  const visibleButtons = config.buttons.filter(
-    (button) => button !== 'transparent' || showTransparent,
-  )
+  const isOffered = (button: (typeof config.buttons)[number]) =>
+    button === 'system'
+      ? showSystem
+      : button !== 'transparent' || showTransparent
+  const offeredButtons = [
+    ...proxyShortcutButtons,
+    ...(showTransparent
+      ? [
+          {
+            value: 'transparent' as const,
+            label: m.settings_clash_transparent_proxy_label,
+          },
+        ]
+      : []),
+  ].filter(({ value }) => isOffered(value))
+  const visibleButtons = config.buttons.filter(isOffered)
   const buttonsLabel =
-    visibleButtons.length === (showTransparent ? 3 : 2)
+    offeredButtons.length > 1 && visibleButtons.length === offeredButtons.length
       ? m.dashboard_widget_proxy_shortcuts_config_both()
-      : config.buttons
-          .filter((button) => button !== 'transparent' || showTransparent)
+      : visibleButtons
           .map((button) =>
             button === 'system'
               ? m.dashboard_widget_proxy_shortcuts_config_system()
@@ -163,28 +179,14 @@ function ProxyShortcutsConfigForm() {
             </LauncherMenuChipButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            {(
-              [
-                ...proxyShortcutButtons,
-                ...(showTransparent
-                  ? [
-                      {
-                        value: 'transparent' as const,
-                        label: m.settings_clash_transparent_proxy_label,
-                      },
-                    ]
-                  : []),
-              ] as const
-            ).map(({ value, label }) => (
+            {offeredButtons.map(({ value, label }) => (
               <DropdownMenuCheckboxItem
                 key={value}
                 checked={config.buttons.includes(value)}
                 disabled={
                   disabled ||
                   (config.buttons.includes(value) &&
-                    config.buttons.filter(
-                      (button) => button !== 'transparent' || showTransparent,
-                    ).length === 1)
+                    visibleButtons.length === 1)
                 }
                 onSelect={(event) => event.preventDefault()}
                 onCheckedChange={(checked) =>
@@ -201,7 +203,7 @@ function ProxyShortcutsConfigForm() {
           </DropdownMenuContent>
         </DropdownMenu>
       </ConfigRow>
-      {config.buttons.includes('system') && config.buttons.includes('tun') && (
+      {visibleButtons.includes('system') && visibleButtons.includes('tun') && (
         <ConfigChoice
           label={m.dashboard_widget_proxy_shortcuts_config_order()}
           value={config.order}

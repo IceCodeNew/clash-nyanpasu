@@ -18,8 +18,13 @@ import { localSelection } from './activity-reducer'
 import { localView, projectActivity } from './server-projection'
 import type { ActivityState, Change } from './types'
 
+/** The mobile app runs the backend in its own process, as the desktop does. */
+function ownsBackend(surface: string) {
+  return surface === 'desktop' || surface === 'mobile'
+}
+
 function projectionFor(surface: string, canCall: (command: string) => boolean) {
-  if (surface === 'desktop' && canCall('get_activity')) return 'desktop'
+  if (ownsBackend(surface) && canCall('get_activity')) return 'desktop'
   if (surface === 'browser' && canCall('get_activity_summary')) return 'summary'
   return 'none'
 }
@@ -46,7 +51,7 @@ export function ActivityHydrator({ children }: PropsWithChildren) {
   const latest = useRef(local)
   const undo = useRef<symbol | null>(null)
   const clearing = useRef(false)
-  const readOnly = surface !== 'desktop'
+  const readOnly = !ownsBackend(surface)
   let state: ActivityControls['state'] = 'ready'
   if (projection !== 'none' && !snapshot) state = 'loading'
   if (report?.stale) state = 'stale'

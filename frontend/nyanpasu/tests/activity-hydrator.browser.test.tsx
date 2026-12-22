@@ -87,9 +87,12 @@ function sample() {
   return data
 }
 
-async function mount(data: ActivitySnapshot_Serialize | ActivitySummary) {
+async function mount(
+  data: ActivitySnapshot_Serialize | ActivitySummary,
+  surface = 'tasks' in data ? 'desktop' : 'browser',
+) {
   const client = new QueryClient()
-  app.surface = 'tasks' in data ? 'desktop' : 'browser'
+  app.surface = surface
   const testRpc = createTestRpc({
     get_activity: () => data,
     get_activity_summary: () => data,
@@ -142,6 +145,22 @@ async function mount(data: ActivitySnapshot_Serialize | ActivitySummary) {
     },
   }
 }
+
+test('the mobile app reads and dismisses the complete activity', async ({
+  onTestFinished,
+}) => {
+  const { invoke, dispose } = await mount(sample(), 'mobile')
+  onTestFinished(dispose)
+  await page
+    .getByRole('button', {
+      name: m.activity_entry({ attention: 1, running: 1 }),
+    })
+    .click()
+  await page.getByText(m.activity_silence()).click()
+  expect(invoke).toHaveBeenCalledWith('dismiss_notice', {
+    request: { epoch: 'desktop', id: 'incident', revision: '8' },
+  })
+})
 
 test('snapshot stays silent and clearing sends frozen history versions, then restores by handle', async ({
   onTestFinished,

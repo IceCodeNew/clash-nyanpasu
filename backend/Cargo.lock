@@ -7055,6 +7055,7 @@ dependencies = [
  "http",
  "indexmap 2.15.0",
  "interprocess",
+ "libc",
  "nyanpasu-core-metadata",
  "nyanpasu-logging",
  "nyanpasu-utils",

@@ -24,15 +24,23 @@ import packageJson from '@root/package.json'
 import { createFileRoute } from '@tanstack/react-router'
 import AppActions from './_modules/app-actions'
 import Header from './_modules/header'
-import { DefaultNavbar, MobileNavbarDock } from './_modules/navbar'
+import {
+  DefaultNavbar,
+  MobileNavbarDock,
+  mobileNavbarOrder,
+} from './_modules/navbar'
 
 export const Route = createFileRoute('/(main)')({
   component: RouteComponent,
 })
 
 const AppContent = () => {
+  const isMobile = useIsMobile()
+  const isMobileApp = useMatchesPlatform('mobile')
+
   return (
     <AnimatedOutletPreset
+      order={isMobileApp && isMobile ? mobileNavbarOrder : undefined}
       className={cn(
         'isolate flex min-h-0 flex-1 flex-col overflow-hidden',
         '[&>div]:min-h-0 [&>div]:flex-1',

@@ -17,6 +17,7 @@ import {
   useRunningTasks,
 } from '@/components/activity/activity-entry'
 import { useCrumbParent } from '@/components/router/route-crumbs'
+import { useHeldTab } from '@/components/router/tab-swipe'
 import { m } from '@/paraglide/messages'
 import type { FileRoutesByTo } from '@/route-tree.gen'
 import { useMatchesPlatform } from '@nyanpasu/platform/react'
@@ -45,6 +46,7 @@ function NavbarButton<
   section?: keyof FileRoutesByTo | (keyof FileRoutesByTo)[]
 }) {
   const matchRoute = useMatchRoute()
+  const heldTab = useHeldTab()
 
   const linkProps = props as LinkComponentProps<
     'a',
@@ -61,7 +63,7 @@ function NavbarButton<
       : [section]
     : []
 
-  const isActive =
+  const matches =
     !!matchRoute({
       ...linkProps,
       fuzzy: true,
@@ -73,6 +75,8 @@ function NavbarButton<
           fuzzy: true,
         }),
     )
+  // The swipe that has brought another tab's page may still be given up.
+  const isActive = heldTab === undefined ? matches : heldTab === props.to
 
   return (
     <AnimatedTabsItem
@@ -239,25 +243,6 @@ const MoreNavbarButton = () => {
       </span>
     </NavbarButton>
   )
-}
-
-// The order the buttons below show in; the pages More leads to come after it.
-const MOBILE_NAVBAR_ORDER = [
-  ['/main/dashboard'],
-  ['/main/proxies'],
-  ['/main/connections'],
-  ['/main/settings'],
-  ['/main/more'],
-  MORE_SECTIONS,
-]
-
-export const mobileNavbarOrder = (pathname: string) => {
-  const index = MOBILE_NAVBAR_ORDER.findIndex((sections) =>
-    sections.some(
-      (section) => pathname === section || pathname.startsWith(`${section}/`),
-    ),
-  )
-  return index === -1 ? undefined : index
 }
 
 export const MobileNavbar = () => {

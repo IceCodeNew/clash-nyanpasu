@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useReducedMotion } from 'motion/react'
+import { use, useEffect, useRef, useState, type ReactNode } from 'react'
 import { FloatingBoundaryProvider } from '@nyanpasu/ui/floating-boundary'
 import { ActivityDrawer } from '@/components/activity/activity-entry'
 import { ActivityHydrator } from '@/components/activity/activity-hydrator'
@@ -10,6 +11,8 @@ import { useCapabilities } from '@/components/auth/capabilities'
 import ContextMenuProvider from '@/components/providers/context-menu-provider'
 import NyanpasuUpdateProvider from '@/components/providers/nyanpasu-update-provider'
 import { AnimatedOutletPreset } from '@/components/router/animated-outlet'
+import { MOBILE_TABS } from '@/components/router/mobile-tabs'
+import { createTabSwipe, TabSwipeContext } from '@/components/router/tab-swipe'
 import { FirstRunGate } from '@/components/usage-notice/first-run-gate'
 import { MainWindow } from '@/components/window/app-window'
 import { useDeepLinkImport } from '@/hooks/use-deep-link-import'
@@ -21,26 +24,52 @@ import {
 } from '@nyanpasu/platform/react'
 import { cn } from '@nyanpasu/utils'
 import packageJson from '@root/package.json'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import AppActions from './_modules/app-actions'
 import Header from './_modules/header'
-import {
-  DefaultNavbar,
-  MobileNavbarDock,
-  mobileNavbarOrder,
-} from './_modules/navbar'
+import { DefaultNavbar, MobileNavbarDock } from './_modules/navbar'
 
 export const Route = createFileRoute('/(main)')({
   component: RouteComponent,
 })
 
-const AppContent = () => {
+/** Lets the pages of the mobile navbar be swiped inside `container`. */
+const MobileTabSwipe = ({
+  container,
+  children,
+}: {
+  container: HTMLElement | null
+  children: ReactNode
+}) => {
+  const router = useRouter()
+  const reducedMotion = useRef(false)
+  reducedMotion.current = Boolean(useReducedMotion())
+  const [tabs] = useState(() =>
+    createTabSwipe({
+      router,
+      paths: MOBILE_TABS,
+      reducedMotion: () => reducedMotion.current,
+    }),
+  )
   const isMobile = useIsMobile()
   const isMobileApp = useMatchesPlatform('mobile')
+  const isEnabled = isMobile && isMobileApp
+
+  useEffect(() => {
+    if (isEnabled && container) return tabs.attach(container)
+  }, [tabs, isEnabled, container])
 
   return (
+    <TabSwipeContext value={isEnabled ? tabs : null}>
+      {children}
+    </TabSwipeContext>
+  )
+}
+
+const AppContent = () => {
+  return (
     <AnimatedOutletPreset
-      order={isMobileApp && isMobile ? mobileNavbarOrder : undefined}
+      tabs={use(TabSwipeContext)}
       className={cn(
         'isolate flex min-h-0 flex-1 flex-col overflow-hidden',
         '[&>div]:min-h-0 [&>div]:flex-1',
@@ -118,51 +147,53 @@ function MainLayout() {
                 <TunNoticeBridge />
               )}
 
-              <div
-                className="relative flex min-h-0 flex-1 flex-col"
-                data-slot="app-content-container"
-              >
-                {!isMobile && (
-                  <div
-                    className={cn(
-                      'flex shrink-0 items-center gap-2',
-                      'h-[calc(3rem+var(--safe-area-top,0px))] pt-(--safe-area-top,0px)',
-                      // The colour runs under a side cutout; the content
-                      // stays clear of it.
-                      '-mr-(--safe-area-right,0px) -ml-(--safe-area-left,0px)',
-                      'pr-[calc(0.75rem+var(--safe-area-right,0px))]',
-                      'pl-[calc(0.75rem+var(--safe-area-left,0px))]',
-                      'dark:bg-on-primary bg-primary-container',
-                      'text-on-secondary-container',
-                    )}
-                    data-slot="app-navbar"
-                  >
-                    <DefaultNavbar />
-
-                    {isMobileApp && (
-                      <div className="ml-auto">
-                        <AppActions />
-                      </div>
-                    )}
-                  </div>
-                )}
-
+              <MobileTabSwipe container={floatingBoundary}>
                 <div
-                  ref={setFloatingBoundary}
-                  className={cn(
-                    'relative flex min-h-0 flex-1 flex-col',
-                    // The navbar above already covers the status bar.
-                    !isMobile && '[--safe-area-top:0px]',
-                  )}
-                  data-slot="app-floating-boundary"
+                  className="relative flex min-h-0 flex-1 flex-col"
+                  data-slot="app-content-container"
                 >
-                  <FloatingBoundaryProvider boundary={floatingBoundary}>
-                    <AppContent />
-                  </FloatingBoundaryProvider>
-                </div>
+                  {!isMobile && (
+                    <div
+                      className={cn(
+                        'flex shrink-0 items-center gap-2',
+                        'h-[calc(3rem+var(--safe-area-top,0px))] pt-(--safe-area-top,0px)',
+                        // The colour runs under a side cutout; the content
+                        // stays clear of it.
+                        '-mr-(--safe-area-right,0px) -ml-(--safe-area-left,0px)',
+                        'pr-[calc(0.75rem+var(--safe-area-right,0px))]',
+                        'pl-[calc(0.75rem+var(--safe-area-left,0px))]',
+                        'dark:bg-on-primary bg-primary-container',
+                        'text-on-secondary-container',
+                      )}
+                      data-slot="app-navbar"
+                    >
+                      <DefaultNavbar />
 
-                {isMobile && <MobileNavbarDock />}
-              </div>
+                      {isMobileApp && (
+                        <div className="ml-auto">
+                          <AppActions />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div
+                    ref={setFloatingBoundary}
+                    className={cn(
+                      'relative flex min-h-0 flex-1 flex-col',
+                      // The navbar above already covers the status bar.
+                      !isMobile && '[--safe-area-top:0px]',
+                    )}
+                    data-slot="app-floating-boundary"
+                  >
+                    <FloatingBoundaryProvider boundary={floatingBoundary}>
+                      <AppContent />
+                    </FloatingBoundaryProvider>
+                  </div>
+
+                  {isMobile && <MobileNavbarDock />}
+                </div>
+              </MobileTabSwipe>
 
               {isMobileApp && <ActivityDrawer />}
             </div>

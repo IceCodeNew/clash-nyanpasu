@@ -7662,7 +7662,7 @@ dependencies = [
 [[package]]
 name = "nyanpasu-slint"
 version = "0.1.0"
-source = "git+https://github.com/libnyanpasu/nyanpasu-slint?rev=432194b727e4902b872dabf4279b4a72f2206657#432194b727e4902b872dabf4279b4a72f2206657"
+source = "git+https://github.com/libnyanpasu/nyanpasu-slint?rev=17b12c7f2caf6c48859950bab0b8d26cb6a5921b#17b12c7f2caf6c48859950bab0b8d26cb6a5921b"
 dependencies = [
  "fontique",
  "i-slint-backend-winit",

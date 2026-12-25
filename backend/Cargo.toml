@@ -87,7 +87,7 @@ nyanpasu-log-preview = { path = 'nyanpasu-runtime/crates/nyanpasu-utils/log-prev
 # projects. One `rev` for all: they depend on each other, and Slint is pinned
 # to one version across them.
 nyanpasu-color = { git = 'https://github.com/libnyanpasu/nyanpasu-slint', rev = '432194b727e4902b872dabf4279b4a72f2206657' }
-nyanpasu-slint = { git = 'https://github.com/libnyanpasu/nyanpasu-slint', rev = '432194b727e4902b872dabf4279b4a72f2206657' }
+nyanpasu-slint = { git = 'https://github.com/libnyanpasu/nyanpasu-slint', rev = '17b12c7f2caf6c48859950bab0b8d26cb6a5921b' }
 
 # --- forks ---
 # `rev` values are the commits Cargo.lock already resolved.
